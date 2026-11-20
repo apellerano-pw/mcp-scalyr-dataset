@@ -1,0 +1,16 @@
+node_modules/
+dist/
+test-dist/
+.planora
+.env
+.env.*
+!.env.example
+*.log
+npm-debug.log*
+*.tsbuildinfo
+*.tgz
+.DS_Store
+Thumbs.db
+.idea/
+coverage/
+qc-report.json

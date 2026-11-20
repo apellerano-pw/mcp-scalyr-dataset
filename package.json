@@ -1,0 +1,47 @@
+{
+  "name": "mcp-scalyr-dataset",
+  "version": "1.0.0",
+  "description": "Read-only MCP server for SentinelOne DataSet (Scalyr) log search",
+  "type": "module",
+  "main": "dist/index.js",
+  "bin": {
+    "mcp-scalyr-dataset": "dist/index.js"
+  },
+  "files": [
+    "dist",
+    "TOOL_SPEC.md",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json && chmod +x dist/index.js",
+    "test": "tsc -p tsconfig.test.json && node --test test-dist/test/**/*.test.js",
+    "test:connections": "npm run build && node dist/scripts/test-connections.js",
+    "start": "node dist/index.js",
+    "dev": "tsc -p tsconfig.build.json --watch",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "depcruise": "depcruise src --config .dependency-cruiser.cjs"
+  },
+  "keywords": [
+    "mcp",
+    "scalyr",
+    "dataset",
+    "sentinelone",
+    "logs",
+    "model-context-protocol"
+  ],
+  "author": "rexymayderio",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "22.19.1",
+    "dependency-cruiser": "16.10.4",
+    "typescript": "5.9.3"
+  }
+}

@@ -101,6 +101,8 @@ Recommended agent workflow: `list_log_facets` or `count_logs` first, then `searc
 
 ## Security notes
 
+- Search, facet and PowerQuery tables have a 12,000-character total budget including fences and truncation notices.
+- Client isolation is required for production logs. Server instructions are advisory, not authorization controls.
 - Untrusted content: allowlist columns → truncate → redact → untrusted fence
 - Secrets never in tool args, request body, stdout logs, or README
 - HTTPS-only `DATASET_BASE_URL`; no userinfo; not overridable by tools

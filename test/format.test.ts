@@ -241,6 +241,20 @@ describe('formatCount', () => {
 });
 
 describe('formatFacets', () => {
+  it('keeps oversized results within budget including the notice and both fences', () => {
+    const text = formatFacets({
+      field: 'serverHost',
+      values: [{ value: 'web-'.repeat(4000), count: 1 }],
+      matchCount: 1,
+      filter: 'severity >= 0',
+      windowLabel: '15m → 0h',
+    });
+
+    assert.equal(text.length, OutputLimits.MAX_OUTPUT_CHARS);
+    assert.match(text, /^untrusted-log-data:/);
+    assert.match(text, /…\(truncated, \d+ chars\)\nend-untrusted-log-data$/);
+  });
+
   describe('when facet values exist', () => {
     it('should render value | count lines and matches total', () => {
       // Given / When

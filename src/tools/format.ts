@@ -54,6 +54,11 @@ export function truncateMessage(
 }
 
 function wrapFence(body: string): string {
+  const budget = OutputLimits.MAX_OUTPUT_CHARS - FENCE_OPEN.length - FENCE_CLOSE.length - 2;
+  if (body.length > budget) {
+    const notice = `…(truncated, ${body.length} chars)`;
+    body = body.slice(0, budget - notice.length) + notice;
+  }
   return `${FENCE_OPEN}\n${body}\n${FENCE_CLOSE}`;
 }
 
@@ -127,11 +132,7 @@ export function formatSearch(
   const footer = cpuFooter(output.cpuUsage);
   if (footer) lines.push(footer);
 
-  let body = lines.join('\n');
-  if (body.length > OutputLimits.MAX_OUTPUT_CHARS) {
-    body = `${body.slice(0, OutputLimits.MAX_OUTPUT_CHARS)}…(truncated, ${body.length} chars)`;
-  }
-  return wrapFence(body);
+  return wrapFence(lines.join('\n'));
 }
 
 export function formatCount(output: CountLogsOutput): string {
@@ -179,9 +180,5 @@ export function formatPowerQuery(output: RunPowerQueryOutput): string {
   const footer = cpuFooter(output.cpuUsage);
   if (footer) lines.push(footer);
 
-  let body = lines.join('\n');
-  if (body.length > OutputLimits.MAX_OUTPUT_CHARS) {
-    body = `${body.slice(0, OutputLimits.MAX_OUTPUT_CHARS)}…(truncated, ${body.length} chars)`;
-  }
-  return wrapFence(body);
+  return wrapFence(lines.join('\n'));
 }

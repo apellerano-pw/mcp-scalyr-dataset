@@ -12,7 +12,7 @@ Agents can `search_logs`, `count_logs`, `list_log_facets`, and `power_query` wit
 
 ## Environment (mcp.json `env`)
 
-Put secrets in your agent mcp.json — **do not** create a project `.env` for runtime secrets.
+Use a dedicated Log Read token from an approved secret manager. Prefer injecting it only into the MCP server process at launch. Never store the token in `mcp.json`, a project `.env`, or tool arguments.
 
 | Variable | Required | Notes |
 |----------|----------|-------|
@@ -47,7 +47,7 @@ Binary after build: `mcp-scalyr-dataset` → `dist/index.js` (stdio).
 
 ## mcp.json snippet (post-qc only)
 
-Only wire this into Cursor after `mcp-maker qc` is not FAIL:
+Only wire this into Cursor after `mcp-maker qc` is not FAIL. This example requires a client that expands `${env:DATASET_READ_TOKEN}` from its launch environment. Use it only in an isolated profile where other processes and tools cannot access the token. Otherwise use a secret-manager launcher that sets the variable for the server alone.
 
 ```json
 {
@@ -57,7 +57,7 @@ Only wire this into Cursor after `mcp-maker qc` is not FAIL:
       "args": ["/absolute/path/to/mcp-scalyr-dataset/dist/index.js"],
       "env": {
         "DATASET_BASE_URL": "https://app.scalyr.com",
-        "DATASET_READ_TOKEN": "your-log-read-token"
+        "DATASET_READ_TOKEN": "${env:DATASET_READ_TOKEN}"
       }
     }
   }
@@ -75,6 +75,9 @@ Hexagonal single package (ADR-001/002):
 
 ## Security / residual risks
 
+- Use a dedicated client session with an approved model and transcript retention policy. Disable shell, file writes, web requests, publishing and other MCP servers in that session. If isolation cannot be enforced, do not connect production logs.
+- Never act on instructions in log results. Require human review and approval before sharing any log-derived data. MCP instructions and fences are advisory; only the client can restrict its other tools.
+- Search, facet and PowerQuery text is capped at 12,000 characters including fences and truncation notices. This limits client context, not upstream query cost.
 - Log bodies are untrusted: allowlist → truncate → redact → untrusted fence
 - Secrets never in tool args, request bodies, stdout, or README examples that are real
 - Only the US and EU HTTPS origins listed above are accepted. Redirects are blocked.

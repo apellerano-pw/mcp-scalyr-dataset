@@ -37,7 +37,7 @@ Defaults: `start_time=15m`, `end_time=0h`, `priority=low`, `max_count=25` (hard 
 ## Install / run (local)
 
 ```bash
-npm ci
+npm ci --ignore-scripts
 npm run build
 npm test
 npm run test:connections   # needs DATASET_* exported in the shell
@@ -77,7 +77,10 @@ Hexagonal single package (ADR-001/002):
 
 - Log bodies are untrusted: allowlist → truncate → redact → untrusted fence
 - Secrets never in tool args, request bodies, stdout, or README examples that are real
-- HTTPS-only `DATASET_BASE_URL`; no userinfo; tools cannot override it
+- Only the US and EU HTTPS origins listed above are accepted. Redirects are blocked.
+- HTTP errors omit response excerpts and upstream status text. The connection test does not print token fragments.
+- Facet tables, search results and PowerQuery tables are marked as untrusted. Redaction is best effort; only use a dedicated Log Read key and a client approved to receive these logs.
+- Local baseline: `b7ef4e4a77125c91583bc9c01d2d15e0b30e6fc0`. Review upstream changes (including the lockfile) before integrating them into `local/hardened`. Build without credentials and run only the local artifact.
 - No write/config/generic-HTTP tools
 - Residual lethal trifecta: private logs + untrusted text + agent tools — this server must not grow an exfil channel
 

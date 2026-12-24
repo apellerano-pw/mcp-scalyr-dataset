@@ -5,20 +5,6 @@ export type BaseClientConfig = {
   timeoutMs?: number;
 };
 
-const BEARER_RE = /Bearer\s+\S+/gi;
-const TOKEN_FIELD_RE =
-  /(?:api[_-]?key|token|passwd|password|secret)\s*[=:]\s*["']?[^\s"',}]+/gi;
-
-export function sanitizeUpstreamBody(body: string): string {
-  return body
-    .replace(BEARER_RE, 'Bearer [REDACTED]')
-    .replace(TOKEN_FIELD_RE, (match) => {
-      const eq = match.search(/[=:]/);
-      if (eq < 0) return '[REDACTED]';
-      return `${match.slice(0, eq + 1)}[REDACTED]`;
-    });
-}
-
 export function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
@@ -44,6 +30,7 @@ export class BaseClient {
     try {
       const response = await fetch(url, {
         ...init,
+        redirect: 'error',
         signal: controller.signal,
         headers: { ...this.headers(), ...init.headers },
       });
@@ -59,7 +46,12 @@ export class BaseClient {
           'TIMEOUT',
         );
       }
-      throw error;
+      throw new ApplicationError(
+        error instanceof SyntaxError
+          ? 'DataSet returned invalid JSON'
+          : 'DataSet request failed',
+        'UPSTREAM',
+      );
     } finally {
       clearTimeout(timer);
     }
@@ -68,7 +60,7 @@ export class BaseClient {
   protected assertApiStatus(data: { status?: string }, context: string): void {
     if (typeof data.status === 'string' && !data.status.startsWith('success')) {
       throw new ApplicationError(
-        `${context}: DataSet status ${sanitizeUpstreamBody(data.status).slice(0, OutputLimits.ERROR_BODY_SNIPPET_CHARS)}`,
+        `${context}: DataSet reported an unsuccessful status`,
         'UPSTREAM',
       );
     }
@@ -78,30 +70,26 @@ export class BaseClient {
     if (response.ok) return;
 
     const status = response.status;
-    const body = await response.text().catch(() => '');
-    const snippet = sanitizeUpstreamBody(body).slice(
-      0,
-      OutputLimits.ERROR_BODY_SNIPPET_CHARS,
-    );
+    if (status !== 429) await response.body?.cancel();
 
     if (status === 401 || status === 403) {
       throw new ApplicationError(
-        `${context}: HTTP ${status}. Check Log Read key and DATASET_BASE_URL.${snippet ? ` Body: ${snippet}` : ''}`,
+        `${context}: HTTP ${status}. Check Log Read key and DATASET_BASE_URL.`,
         'UPSTREAM_AUTH',
       );
     }
 
     if (status === 429) {
-      const waitSeconds = extractWaitSeconds(body);
+      const waitSeconds = extractWaitSeconds(await response.text());
       throw new ApplicationError(
-        `${context}: HTTP 429 rate limited. Wait ${waitSeconds ?? 'a few'} seconds and narrow the filter.${snippet ? ` Body: ${snippet}` : ''}`,
+        `${context}: HTTP 429 rate limited. Wait ${waitSeconds ?? 'a few'} seconds and narrow the filter.`,
         'RATE_LIMIT',
         waitSeconds,
       );
     }
 
     throw new ApplicationError(
-      `${context}: HTTP ${status}.${snippet ? ` Body: ${snippet}` : ''}`,
+      `${context}: HTTP ${status}.`,
       'UPSTREAM',
     );
   }

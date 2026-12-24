@@ -18,7 +18,6 @@ import { OutputLimits } from '../domain/OutputLimits.js';
 import {
   BaseClient,
   extractWaitSeconds,
-  sanitizeUpstreamBody,
   sleep,
   type BaseClientConfig,
 } from './base-client.js';
@@ -81,7 +80,7 @@ export class DatasetHttpAdapter extends BaseClient implements DatasetLogPort {
 
   constructor(config: DatasetHttpAdapterConfig) {
     super(config);
-    this.baseUrl = normalizeBaseUrl(config.baseUrl);
+    this.baseUrl = validateDatasetBaseUrl(config.baseUrl);
     this.token = config.token;
     this.sleepFn = config.sleepFn ?? sleep;
   }
@@ -220,10 +219,6 @@ function shouldRetry(error: ApplicationError): boolean {
   return /HTTP 502|HTTP 503/.test(error.message);
 }
 
-export function normalizeBaseUrl(raw: string): string {
-  return raw.trim().replace(/\/+$/, '');
-}
-
 export function validateDatasetBaseUrl(raw: string): string {
   let url: URL;
   try {
@@ -246,13 +241,17 @@ export function validateDatasetBaseUrl(raw: string): string {
       'INVALID',
     );
   }
-  if (!url.hostname) {
+  if (
+    (url.origin !== 'https://app.scalyr.com' &&
+      url.origin !== 'https://app.eu.scalyr.com') ||
+    url.href !== `${url.origin}/`
+  ) {
     throw new ApplicationError(
-      'DATASET_BASE_URL must include a hostname',
+      'DATASET_BASE_URL must be https://app.scalyr.com or https://app.eu.scalyr.com',
       'INVALID',
     );
   }
-  return normalizeBaseUrl(url.origin);
+  return url.origin;
 }
 
 function toDomainEvent(
@@ -320,4 +319,4 @@ function mapPowerCell(cell: DatasetPowerCell): string {
   return String(cell);
 }
 
-export { sanitizeUpstreamBody, extractWaitSeconds };
+export { extractWaitSeconds };

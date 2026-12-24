@@ -15,6 +15,46 @@ afterEach(() => {
 });
 
 describe('DataSet HTTP adapter', () => {
+  it('rejects destinations other than the two regional HTTPS origins', () => {
+    for (const baseUrl of [
+      'https://example.org',
+      'https://app.scalyr.com:8443',
+      'https://app.scalyr.com/path',
+      'https://app.eu.scalyr.com?query=1',
+    ]) {
+      assert.throws(
+        () => new DatasetHttpAdapter({ baseUrl, token: 'test' }),
+        /DATASET_BASE_URL/,
+      );
+    }
+  });
+
+  it('omits API status details and malformed JSON from errors', async () => {
+    const adapter = new DatasetHttpAdapter({
+      baseUrl: 'https://app.eu.scalyr.com/',
+      token: 'test',
+    });
+    for (const response of [
+      jsonResponse({ status: 'error: private-data' }),
+      textResponse('private-data', 200),
+    ]) {
+      mockFetch([route('/api/numericQuery', () => response)]);
+      await assert.rejects(
+        adapter.count({
+          filter: '*',
+          window: { startTime: '15m', endTime: '0h' },
+          priority: 'low',
+        }),
+        (error: unknown) => {
+          assert.ok(error instanceof ApplicationError);
+          assert.equal(error.code, 'UPSTREAM');
+          assert.doesNotMatch(error.message, /private-data/);
+          return true;
+        },
+      );
+    }
+  });
+
   describe('when search is called', () => {
     it('should send Bearer auth, omit token from body, and use queryType log', async () => {
       // Given
@@ -22,6 +62,7 @@ describe('DataSet HTTP adapter', () => {
       let capturedBody: Record<string, unknown> = {};
       mockFetch([
         route('/api/query', async (_url, init) => {
+          assert.equal(init?.redirect, 'error');
           capturedAuth = String(
             (init?.headers as Record<string, string>)?.Authorization ?? '',
           );
@@ -76,7 +117,7 @@ describe('DataSet HTTP adapter', () => {
       // Given
       mockFetch([
         route('/api/query', () =>
-          textResponse('Unauthorized Bearer leaked-secret-value', 401),
+          textResponse('private-data Bearer leaked-secret-value', 401),
         ),
       ]);
       const adapter = new DatasetHttpAdapter({
@@ -98,7 +139,7 @@ describe('DataSet HTTP adapter', () => {
         (error: unknown) => {
           assert.ok(error instanceof ApplicationError);
           assert.equal(error.code, 'UPSTREAM_AUTH');
-          assert.doesNotMatch(error.message, /leaked-secret-value/);
+          assert.doesNotMatch(error.message, /private-data|leaked-secret-value/);
           return true;
         },
       );

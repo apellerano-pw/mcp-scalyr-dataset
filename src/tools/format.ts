@@ -157,7 +157,7 @@ export function formatFacets(output: ListLogFacetsOutput): string {
   ];
   const footer = cpuFooter(output.cpuUsage);
   if (footer) lines.push(footer);
-  return lines.join('\n');
+  return wrapFence(lines.join('\n'));
 }
 
 export function formatPowerQuery(output: RunPowerQueryOutput): string {

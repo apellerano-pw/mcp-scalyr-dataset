@@ -15,18 +15,11 @@ function requireEnv(name: string): string {
   return value.trim();
 }
 
-function mask(value: string): string {
-  if (value.length <= 8) return '***';
-  return `${value.slice(0, 2)}***${value.slice(-2)}`;
-}
-
 async function main(): Promise<void> {
   const token = requireEnv('DATASET_READ_TOKEN');
   const baseUrl = validateDatasetBaseUrl(requireEnv('DATASET_BASE_URL'));
 
-  console.error(
-    `Smoke: POST ${baseUrl}/api/numericQuery (token=${mask(token)})`,
-  );
+  console.error(`Smoke: POST ${baseUrl}/api/numericQuery`);
 
   const client = new DatasetHttpAdapter({
     baseUrl,

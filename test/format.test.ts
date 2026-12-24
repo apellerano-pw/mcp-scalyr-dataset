@@ -257,6 +257,7 @@ describe('formatFacets', () => {
 
       // Then
       assert.match(text, /matches: 13/);
+      assert.match(text, /^untrusted-log-data:.*\n[\s\S]*\nend-untrusted-log-data$/);
       assert.match(text, /value \| count/);
       assert.match(text, /web-1 \| 10/);
     });
